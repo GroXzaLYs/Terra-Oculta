@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="description" content="Terra Oculta: Definitive Edition - A multiplayer 2D sandbox game with survival elements">
+    <title>Terra Oculta: Definitive Edition</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Roboto:wght@300;400;700&display=swap');
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            overflow: hidden;
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #16213e 100%);
+            font-family: 'Roboto', sans-serif;
+            touch-action: none;
+            user-select: none;
+            color: #fff;
+        }
+
+        #game-canvas {
+            display: block;
+            image-rendering: pixelated;
+        }
+
+        /* MENU */
+        #menu {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.9);
+            border: 2px solid #4a90e2;
+            border-radius: 15px;
+            padding: 40px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            backdrop-filter: blur(10px);
+            z-index: 1000;
+            animation: fadeIn 1s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translate(-50%, -60%); }
+            to { opacity: 1; transform: translate(-50%, -50%); }
+        }
+
+        #menu h1 {
+            font-family: 'Press Start 2P', cursive;
+            color: #4a90e2;
+            text-shadow: 2px 2px 0 #000;
+            font-size: 24px;
+            margin-bottom: 10px;
+        }
+
+        #menu p {
+            color: #bbb;
+            font-size: 12px;
+            margin-bottom: 30px;
+        }
+
+        #menu input {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border: 2px solid #555;
+            border-radius: 8px;
+            background: #222;
+            color: #fff;
+            font-family: 'Roboto', sans-serif;
+            text-align: center;
+            transition: border-color 0.3s;
+        }
+
+        #menu input:focus {
+            outline: none;
+            border-color: #4a90e2;
+        }
+
+        #menu button {
+            width: 100%;
+            padding: 15px;
+            margin: 10px 0;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(45deg, #4a90e2, #357abd);
+            color: #fff;
+            font-family: 'Roboto', sans-serif;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        #menu button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(74, 144, 226, 0.4);
+        }
+
+        #menu .btn-off {
+            background: linear-gradient(45deg, #666, #999);
+        }
+
+        /* UI LAYERS */
+        #ui-layer { position: absolute; inset: 0; pointer-events: none; }
+
+        /* STATS PANEL */
+        #stats-panel {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.8);
+            border: 2px solid #4a90e2;
+            border-radius: 10px;
+            padding: 15px;
+            pointer-events: auto;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        #stats-panel div {
+            margin-bottom: 10px;
+            font-size: 12px;
+        }
+
+        .bar-container {
+            background: #333;
+            width: 120px;
+            height: 12px;
+            border-radius: 6px;
+            overflow: hidden;
+            margin-top: 5px;
+        }
+
+        .bar {
+            height: 100%;
+            border-radius: 6px;
+            transition: width 0.3s;
+        }
+
+        #health-bar { background: linear-gradient(90deg, #e74c3c, #c0392b); }
+        #hunger-bar { background: linear-gradient(90deg, #f39c12, #e67e22); }
+
+        /* HOTBAR */
+        #hotbar {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 8px;
+            padding: 10px;
+            background: rgba(0,0,0,0.8);
+            border: 2px solid #4a90e2;
+            border-radius: 10px;
+            pointer-events: auto;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        .slot {
+            width: 50px;
+            height: 50px;
+            background: #222;
+            border: 2px solid #555;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            position: relative;
+            transition: transform 0.2s, border-color 0.2s;
+        }
+
+        .slot:hover {
+            border-color: #4a90e2;
+            transform: scale(1.05);
+        }
+
+        .slot.active {
+            border-color: #f1c40f;
+            background: #444;
+            transform: scale(1.1);
+            box-shadow: 0 0 10px rgba(241, 196, 15, 0.5);
+        }
+
+        .slot img {
+            width: 40px;
+            height: 40px;
+            image-rendering: pixelated;
+        }
+
+        /* INVENTORY */
+        #inventory {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.95);
+            border: 2px solid #4a90e2;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            backdrop-filter: blur(10px);
+            z-index: 1000;
+            max-width: 300px;
+        }
+
+        #inventory h3 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #4a90e2;
+        }
+
+        #inventory-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+
+        #inventory .slot {
+            width: 50px;
+            height: 50px;
+        }
+
+        #inventory button {
+            width: 100%;
+            padding: 10px;
+            border: none;
+            border-radius: 8px;
+            background: #4a90e2;
+            color: #fff;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        #inventory button:hover {
+            background: #357abd;
+        }
+
+        /* CHAT */
+        #chat {
+            position: absolute;
+            bottom: 80px;
+            left: 20px;
+            width: 300px;
+            pointer-events: auto;
+        }
+
+        #chat-messages {
+            background: rgba(0, 0, 0, 0.8);
+            border: 2px solid #4a90e2;
+            border-radius: 10px;
+            padding: 10px;
+            height: 150px;
+            overflow-y: auto;
+            color: #fff;
+            font-size: 12px;
+            margin-bottom: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        #chat-input {
+            width: 100%;
+            padding: 8px;
+            border: 2px solid #555;
+            border-radius: 8px;
+            background: #222;
+            color: #fff;
+            font-family: 'Roboto', sans-serif;
+            transition: border-color 0.3s;
+        }
+
+        #chat-input:focus {
+            outline: none;
+            border-color: #4a90e2;
+        }
+
+        /* D-PAD */
+        #dpad {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            display: grid;
+            grid-template-areas:
+                ". up ."
+                "left . right"
+                ". down .";
+            gap: 10px;
+            pointer-events: auto;
+        }
+
+        .dbtn {
+            width: 50px;
+            height: 50px;
+            background: rgba(255,255,255,0.2);
+            border: 2px solid rgba(255,255,255,0.4);
+            border-radius: 10px;
+            backdrop-filter: blur(4px);
+            transition: background 0.2s;
+        }
+
+        .dbtn:active {
+            background: rgba(255,255,255,0.5);
+        }
+    </style>
+        #menu {
+            position: absolute; inset: 0; background: #2c3e50;
+            display: flex; flex-col; flex-direction: column;
+            align-items: center; justify-content: center; z-index: 999;
+        }
+        .btn {
+            background: #27ae60; color: white; border: 4px solid #1e8449;
+            padding: 15px 30px; font-family: inherit; font-size: 16px; margin: 10px; cursor: pointer;
+            box-shadow: 0 6px 0 #145a32; transition: transform 0.1s;
+        }
+        .btn:active { transform: translateY(6px); box-shadow: 0 0 0; }
+        .btn-off { background: #c0392b; border-color: #922b21; box-shadow: 0 6px 0 #641e16; }
+
+        /* MOBILE CONTROLS */
+        #dpad {
+            position: absolute; bottom: 20px; left: 20px; width: 150px; height: 150px;
+            pointer-events: auto; display: none; /* Auto-show on touch */
+        }
+        .dbtn {
+            position: absolute; width: 45px; height: 45px;
+            background: rgba(255,255,255,0.2); border: 2px solid rgba(255,255,255,0.4);
+            border-radius: 8px; backdrop-filter: blur(4px);
+        }
+        .dbtn:active { background: rgba(255,255,255,0.5); }
+    </style>
+</head>
+<body>
+
+    <!-- MENUS -->
+    <div id="menu">
+        <h1 style="color: #2ecc71; text-shadow: 4px 4px 0 #000; font-size: 40px; text-align: center; line-height: 1.5;">TERRA<br>OCULTA</h1>
+        <p style="color: #95a5a6; font-size: 10px; margin-bottom: 40px;">DEFINITIVE EDITION v2.0</p>
+        
+        <input type="text" id="username" placeholder="PLAYER NAME" value="Steve" style="padding: 10px; font-family: inherit; margin-bottom: 20px; text-align: center;">
+        
+        <input type="text" id="server-ip" placeholder="SERVER IP" value="localhost" style="padding: 10px; font-family: inherit; margin-bottom: 10px; text-align: center;">
+        <input type="text" id="server-port" placeholder="SERVER PORT" value="3000" style="padding: 10px; font-family: inherit; margin-bottom: 20px; text-align: center;">
+        
+        <button class="btn" onclick="Game.init('online')">JOIN SERVER</button>
+        <button class="btn btn-off" onclick="Game.init('offline')">PLAY OFFLINE</button>
+    </div>
+
+    <!-- LOADING SCREEN -->
+    <div id="loading-screen" style="position: fixed; inset: 0; background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #16213e 100%); display: flex; align-items: center; justify-content: center; z-index: 2000; color: #fff; font-family: 'Press Start 2P', cursive;">
+        <div style="text-align: center;">
+            <h1 style="color: #4a90e2; margin-bottom: 20px;">TERRA OCULTA</h1>
+            <div style="width: 200px; height: 4px; background: #333; border-radius: 2px; overflow: hidden; margin: 0 auto;">
+                <div id="loading-bar" style="height: 100%; background: linear-gradient(90deg, #4a90e2, #357abd); width: 0%; transition: width 0.5s ease-out; animation: pulse 1.5s infinite;"></div>
+            </div>
+
+            @keyframes pulse {
+                0%, 100% { opacity: 1; }
+                50% { opacity: 0.7; }
+            }
+            <p id="loading-text" style="margin-top: 20px; font-size: 12px;">Loading...</p>
+        </div>
+    </div>
+
+    <canvas id="game-canvas"></canvas>
+
+    <!-- UI OVERLAY -->
+    <div id="ui-layer">
+        <div id="stats-panel">
+            <div>FPS: <span id="fps">0</span></div>
+            <div>POS: <span id="coords">0,0</span></div>
+            <div>HEALTH: <div class="bar-container"><div id="health-bar" class="bar"></div></div></div>
+            <div>HUNGER: <div class="bar-container"><div id="hunger-bar" class="bar"></div></div></div>
+        </div>
+        
+        <div id="hotbar"></div>
+
+        <!-- INVENTORY -->
+        <div id="inventory" style="display: none;">
+            <h3>INVENTORY</h3>
+            <div id="inventory-grid"></div>
+            <button onclick="UI.closeInventory()">CLOSE</button>
+        </div>
+
+        <!-- CHAT -->
+        <div id="chat">
+            <div id="chat-messages"></div>
+            <input type="text" id="chat-input" placeholder="Type message..." onkeypress="UI.handleChatKey(event)">
+        </div>
+
+        <div id="dpad">
+            <div class="dbtn" style="grid-area: up;" data-key="w"></div>
+            <div class="dbtn" style="grid-area: left;" data-key="a"></div>
+            <div class="dbtn" style="grid-area: right;" data-key="d"></div>
+            <div class="dbtn" style="grid-area: down;" data-key="s"></div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * TERRA OCULTA ENGINE v2.0
+         * Modern multiplayer 2D sandbox game with survival elements
+         * Features: Procedural textures, WebSocket networking, Inventory, Chat, Survival
+         */
+
+        // ==================== CONSTANTS & CONFIG ====================
+        const TILE_SIZE = 32;
+        const MAP_SIZE = 64;
+        const BLOCKS = {
+            0: { name: 'Water', solid: true },
+            1: { name: 'Grass', solid: false },
+            2: { name: 'Tree', solid: true, dur: 100 },
+            5: { name: 'Stone', solid: true, dur: 150 },
+            6: { name: 'Wood', solid: true, dur: 80 },
+            9: { name: 'Wall', solid: true, dur: 200 }
+        };
+
+        // ==================== GAME STATE ====================
+        const State = {
+            map: [],
+            players: {},
+            myId: null,
+            camera: { x: 0, y: 0 },
+            inventory: Array(16).fill(1),
+            selectedSlot: 0,
+            mining: { active: false, x: 0, y: 0, progress: 0 },
+            health: 100,
+            hunger: 100,
+            name: ''
+        };
+
+        // ==================== ASSET GENERATION ====================
+        const Assets = {
+            textures: {},
+            generate() {
+                const createTexture = (color, noiseAmt, type) => {
+                    const cvs = document.createElement('canvas');
+                    cvs.width = 32; cvs.height = 32;
+                    const ctx = cvs.getContext('2d');
+                    
+                    // Base fill
+                    ctx.fillStyle = color;
+                    ctx.fillRect(0,0,32,32);
+                    
+                    // Noise/Detail
+                    for(let i=0; i<64; i++) {
+                        ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)';
+                        ctx.fillRect(Math.random()*32, Math.random()*32, 2, 2); // 2x2 pixels
+                    }
+
+                    // Specific Details
+                    if (type === 'brick') {
+                        ctx.strokeStyle = 'rgba(0,0,0,0.3)';
+                        ctx.lineWidth = 2;
+                        ctx.strokeRect(0,0,32,32);
+                        ctx.beginPath(); ctx.moveTo(0, 16); ctx.lineTo(32, 16); ctx.stroke();
+                        ctx.beginPath(); ctx.moveTo(16, 0); ctx.lineTo(16, 16); ctx.stroke();
+                        ctx.beginPath(); ctx.moveTo(8, 16); ctx.lineTo(8, 32); ctx.stroke();
+                    } else if (type === 'wood') {
+                        ctx.fillStyle = 'rgba(0,0,0,0.2)';
+                        ctx.fillRect(4, 0, 4, 32);
+                        ctx.fillRect(14, 0, 4, 32);
+                        ctx.fillRect(24, 0, 4, 32);
+                    } else if (type === 'tree') {
+                         ctx.fillStyle = '#27ae60'; // Leaves
+                         ctx.beginPath(); ctx.arc(16, 16, 14, 0, Math.PI*2); ctx.fill();
+                         ctx.fillStyle = 'rgba(0,0,0,0.2)'; // Detail
+                         ctx.beginPath(); ctx.arc(12, 12, 4, 0, Math.PI*2); ctx.fill();
+                    }
+
+                    return cvs;
+                };
+
+                // Generate Block Textures
+                this.textures[0] = createTexture('#3498db', 0.1, 'water');
+                this.textures[1] = createTexture('#2ecc71', 0.2, 'grass');
+                this.textures[2] = createTexture('#1e8449', 0.3, 'tree'); // Represents a Tree Top
+                this.textures[5] = createTexture('#7f8c8d', 0.2, 'stone');
+                this.textures[6] = createTexture('#d35400', 0.1, 'wood');
+                this.textures[9] = createTexture('#95a5a6', 0.1, 'brick');
+                
+                // Player Texture (Simple Sprite)
+                const pCvs = document.createElement('canvas');
+                pCvs.width = 32; pCvs.height = 32;
+                const pCtx = pCvs.getContext('2d');
+                pCtx.fillStyle = '#f1c40f'; // Head
+                pCtx.fillRect(8, 4, 16, 16);
+                pCtx.fillStyle = '#3498db'; // Body
+                pCtx.fillRect(8, 20, 16, 10);
+                pCtx.fillStyle = '#000'; // Eyes
+                pCtx.fillRect(12, 10, 2, 2); pCtx.fillRect(20, 10, 2, 2);
+                this.textures['player'] = pCvs;
+            }
+        };
+
+        // --- 2. GAME CONSTANTS & STATE ---
+        const TILE_SIZE = 32;
+        const MAP_SIZE = 64;
+        const BLOCKS = {
+            0: { name: 'Water', solid: true },
+            1: { name: 'Grass', solid: false },
+            2: { name: 'Tree', solid: true, dur: 100 }, // Durability
+            5: { name: 'Stone', solid: true, dur: 150 },
+            6: { name: 'Wood', solid: true, dur: 80 },
+            9: { name: 'Wall', solid: true, dur: 200 }
+        };
+
+        const State = {
+            map: [],
+            players: {},
+            myId: null,
+            camera: { x: 0, y: 0 },
+            inventory: Array(16).fill(1), // 4x4 inventory, default grass
+            selectedSlot: 0,
+            mining: { active: false, x: 0, y: 0, progress: 0 },
+            health: 100,
+            hunger: 100,
+            name: ''
+        };
+
+        // ==================== PHYSICS & COLLISION ====================
+        const Physics = {
+            checkCollision(x, y) {
+                // Point collision
+                const tx = Math.floor(x / TILE_SIZE);
+                const ty = Math.floor(y / TILE_SIZE);
+                const idx = ty * MAP_SIZE + tx;
+                
+                if (idx < 0 || idx >= State.map.length) return true; // World bounds
+                const blockId = State.map[idx];
+                // Water (0) and Blocks (2,5,6,9) are solid
+                return BLOCKS[blockId].solid;
+            },
+            
+            resolve(p, dx, dy) {
+                // Try X axis
+                if (!this.checkCollision(p.x + dx + 16, p.y + 16)) p.x += dx; 
+                // Try Y axis
+                if (!this.checkCollision(p.x + 16, p.y + dy + 16)) p.y += dy;
+            }
+        };
+
+        // --- 4. RENDERER ---
+        const Renderer = {
+            canvas: document.getElementById('game-canvas'),
+            ctx: document.getElementById('game-canvas').getContext('2d'),
+            
+            init() {
+                this.resize();
+                window.addEventListener('resize', () => this.resize());
+            },
+            
+            resize() {
+                this.canvas.width = window.innerWidth;
+                this.canvas.height = window.innerHeight;
+                this.ctx.imageSmoothingEnabled = false; // PIXEL ART CRISP
+            },
+
+            draw() {
+                const ctx = this.ctx;
+                const cam = State.camera;
+                
+                // Clear
+                ctx.fillStyle = '#111';
+                ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+
+                if (!State.map.length) return;
+
+                // Viewport Culling
+                const cols = Math.ceil(this.canvas.width / TILE_SIZE) + 1;
+                const rows = Math.ceil(this.canvas.height / TILE_SIZE) + 1;
+                const startCol = Math.floor(cam.x / TILE_SIZE);
+                const startRow = Math.floor(cam.y / TILE_SIZE);
+
+                ctx.save();
+                ctx.translate(-cam.x, -cam.y);
+
+                // Draw Map
+                for (let y = startRow; y < startRow + rows; y++) {
+                    for (let x = startCol; x < startCol + cols; x++) {
+                        const idx = y * MAP_SIZE + x;
+                        if (idx >= 0 && idx < State.map.length) {
+                            const id = State.map[idx];
+                            // Draw Grass background first for transparency support
+                            if (id !== 1) ctx.drawImage(Assets.textures[1], x * TILE_SIZE, y * TILE_SIZE);
+                            
+                            if (Assets.textures[id]) {
+                                ctx.drawImage(Assets.textures[id], x * TILE_SIZE, y * TILE_SIZE);
+                                // Shadow for solids
+                                if (BLOCKS[id].solid && id !== 0) {
+                                    ctx.fillStyle = 'rgba(0,0,0,0.2)';
+                                    ctx.fillRect(x*TILE_SIZE, y*TILE_SIZE + 28, 32, 4);
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Draw Players
+                for (let pid in State.players) {
+                    const p = State.players[pid];
+                    // Simple Shadow
+                    ctx.fillStyle = 'rgba(0,0,0,0.4)';
+                    ctx.beginPath(); ctx.ellipse(p.x+16, p.y+28, 12, 6, 0, 0, Math.PI*2); ctx.fill();
+                    // Player Sprite
+                    ctx.drawImage(Assets.textures['player'], p.x, p.y);
+                    // Name
+                    ctx.fillStyle = 'white';
+                    ctx.font = '10px monospace';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(pid === State.myId ? "YOU" : "PLAYER", p.x+16, p.y - 5);
+                }
+
+                // Draw Mining Progress
+                if (State.mining.active) {
+                     const {x, y, progress} = State.mining;
+                     const tx = Math.floor(x/TILE_SIZE) * TILE_SIZE;
+                     const ty = Math.floor(y/TILE_SIZE) * TILE_SIZE;
+                     
+                     ctx.fillStyle = 'rgba(0,0,0,0.5)';
+                     ctx.fillRect(tx + 4, ty + 12, 24, 4);
+                     ctx.fillStyle = '#f1c40f';
+                     ctx.fillRect(tx + 4, ty + 12, 24 * (progress/100), 4);
+                }
+
+                ctx.restore();
+            }
+        };
+
+        // ==================== NETWORKING ====================
+        const Network = {
+            ws: null,
+            offline: false,
+
+            connect(mode, name) {
+                if (mode === 'offline') {
+                    this.offline = true;
+                    this.initOffline(name);
+                } else {
+                    const ip = document.getElementById('server-ip').value;
+                    const port = document.getElementById('server-port').value;
+                    this.ws = new WebSocket(`ws://${ip}:${port}`);
+                    this.ws.onopen = () => {
+                        console.log("Connected to server");
+                        // Hide menu and start game
+                        document.getElementById('menu').style.display = 'none';
+                    };
+                    this.ws.onmessage = (msg) => this.handlePacket(JSON.parse(msg.data));
+                    this.ws.onclose = () => {
+                        console.log("Disconnected from server");
+                        alert("Connection lost. Please refresh and try again.");
+                    };
+                    this.ws.onerror = (error) => {
+                        console.error("Connection error:", error);
+                        alert("Failed to connect to server. Make sure the server is running.");
+                    };
+                }
+            },
+
+            send(type, data) {
+                if (this.offline) {
+                    this.mockServerHandle(type, data);
+                } else if (this.ws && this.ws.readyState === 1) {
+                    this.ws.send(JSON.stringify({ type, data }));
+                }
+            },
+
+            handlePacket(pkt) {
+                if (pkt.type === 'INIT') {
+                    State.myId = pkt.id;
+                    State.map = pkt.map;
+                    State.players = pkt.players;
+                    UI.initHotbar();
+                    Game.loop();
+                }
+                else if (pkt.type === 'STATE_UPDATE') {
+                    // Update other players
+                    for (let pid in pkt.data.players) {
+                        if (pid !== State.myId) State.players[pid] = pkt.data.players[pid];
+                    }
+                }
+                else if (pkt.type === 'BLOCK_UPDATE') {
+                    State.map[pkt.data.idx] = pkt.data.type;
+                }
+                else if (pkt.type === 'CHAT') {
+                    UI.addChatMessage(pkt.data.sender + ': ' + pkt.data.message);
+                }
+                else if (pkt.type === 'PLAYER_LEAVE') {
+                    delete State.players[pkt.data.id];
+                }
+            },
+
+            // OFFLINE LOGIC (The "Mock" Server)
+            initOffline(name) {
+                // Generate Local World
+                State.map = new Array(MAP_SIZE*MAP_SIZE).fill(1);
+                for(let i=0; i<State.map.length; i++) {
+                     if(Math.random()>0.9) State.map[i] = 2; // Tree
+                     else if(Math.random()>0.85) State.map[i] = 5; // Stone
+                }
+                
+                // Load Save
+                const save = localStorage.getItem('terra_save');
+                if (save) {
+                    const data = JSON.parse(save);
+                    State.map = data.map;
+                }
+
+                State.players['local'] = { id:'local', x: 1000, y: 1000 };
+                setTimeout(() => {
+                    this.handlePacket({ type: 'INIT', id: 'local', map: State.map, players: State.players });
+                }, 100);
+            },
+
+            mockServerHandle(type, data) {
+                if (type === 'BLOCK_UPDATE') {
+                    State.map[data.idx] = data.type;
+                    localStorage.setItem('terra_save', JSON.stringify({ map: State.map }));
+                }
+                if (type === 'MOVE') {
+                     // Local movement is trusted immediately
+                }
+            }
+        };
+
+        // --- 6. INPUT & CONTROL ---
+        const Input = {
+            keys: {},
+            setup() {
+                window.addEventListener('keydown', e => {
+                    this.keys[e.key.toLowerCase()] = true;
+                    if (e.key.toLowerCase() === 'i') {
+                        UI.openInventory();
+                    }
+                });
+                window.addEventListener('keyup', e => this.keys[e.key.toLowerCase()] = false);
+                
+                // Mouse Interaction
+                const canvas = document.getElementById('game-canvas');
+                
+                // Mining Logic (Press and Hold)
+                let mineInterval;
+                
+                const startAction = (cx, cy) => {
+                    const mx = cx + State.camera.x;
+                    const my = cy + State.camera.y;
+                    const tx = Math.floor(mx/TILE_SIZE);
+                    const ty = Math.floor(my/TILE_SIZE);
+                    const idx = ty * MAP_SIZE + tx;
+                    
+                    const blockId = State.map[idx];
+                    
+                    // IF SOLID BLOCK -> MINE
+                    if (BLOCKS[blockId].solid && blockId !== 0) {
+                        State.mining = { active: true, x: mx, y: my, progress: 0 };
+                        
+                        mineInterval = setInterval(() => {
+                            State.mining.progress += 5; // Mining Speed
+                            if (State.mining.progress >= 100) {
+                                // Block Broken
+                                clearInterval(mineInterval);
+                                State.mining.active = false;
+                                Network.send('BLOCK_UPDATE', { idx, type: 1 }); // Turn to Grass
+                            }
+                        }, 50);
+                    } 
+                    // IF GRASS -> PLACE
+                    else if (blockId === 1) {
+                         const itemToPlace = State.inventory[State.selectedSlot];
+                         Network.send('BLOCK_UPDATE', { idx, type: itemToPlace });
+                    }
+                };
+
+                const stopAction = () => {
+                    clearInterval(mineInterval);
+                    State.mining.active = false;
+                };
+
+                canvas.addEventListener('mousedown', e => startAction(e.clientX, e.clientY));
+                canvas.addEventListener('mouseup', stopAction);
+                canvas.addEventListener('mouseleave', stopAction);
+
+                // Touch Support
+                canvas.addEventListener('touchstart', e => {
+                    // e.preventDefault();
+                    startAction(e.touches[0].clientX, e.touches[0].clientY);
+                }, {passive:false});
+                canvas.addEventListener('touchend', stopAction);
+                
+                // D-Pad Touch
+                document.querySelectorAll('.dbtn').forEach(btn => {
+                    btn.addEventListener('touchstart', (e) => { e.preventDefault(); this.keys[btn.dataset.key] = true; });
+                    btn.addEventListener('touchend', (e) => { e.preventDefault(); this.keys[btn.dataset.key] = false; });
+                });
+
+                if ('ontouchstart' in window) document.getElementById('dpad').style.display = 'block';
+            }
+        };
+
+        // ==================== MAIN GAME LOOP ====================
+        const Game = {
+            async init(mode) {
+                // Show loading
+                document.getElementById('loading-screen').style.display = 'flex';
+                this.updateLoading(10, 'Generating Assets...');
+                await this.delay(100);
+                
+                Assets.generate(); // Create textures
+                this.updateLoading(30, 'Initializing Renderer...');
+                await this.delay(100);
+                
+                Renderer.init();
+                this.updateLoading(50, 'Setting up Input...');
+                await this.delay(100);
+                
+                Input.setup();
+                this.updateLoading(70, 'Connecting...');
+                await this.delay(100);
+                
+                const name = document.getElementById('username').value;
+                Network.connect(mode, name);
+                
+                // Hide loading after connection
+                this.updateLoading(100, 'Ready!');
+                setTimeout(() => {
+                    document.getElementById('loading-screen').style.display = 'none';
+                }, 500);
+            },
+
+            updateLoading(percent, text) {
+                document.getElementById('loading-bar').style.width = percent + '%';
+                document.getElementById('loading-text').textContent = text;
+            },
+
+            delay(ms) {
+                return new Promise(resolve => setTimeout(resolve, ms));
+            },
+
+            loop() {
+                if (!State.myId) return;
+                
+                const p = State.players[State.myId];
+                
+                // Movement Physics
+                let dx = 0; let dy = 0;
+                const speed = 4;
+                
+                if (Input.keys['w']) dy = -speed;
+                if (Input.keys['s']) dy = speed;
+                if (Input.keys['a']) dx = -speed;
+                if (Input.keys['d']) dx = speed;
+                
+                if (dx !== 0 || dy !== 0) {
+                    Physics.resolve(p, dx, dy);
+                    // Update Camera (Lerp)
+                    State.camera.x += (p.x - window.innerWidth/2 - State.camera.x) * 0.1;
+                    State.camera.y += (p.y - window.innerHeight/2 - State.camera.y) * 0.1;
+                    
+                    // Send Network Packet
+                    Network.send('MOVE', { x: p.x, y: p.y, facing: dx > 0 ? 'right' : 'left' });
+                }
+
+                // Debug Info
+                document.getElementById('coords').innerText = `${Math.floor(p.x/32)}, ${Math.floor(p.y/32)}`;
+
+                // Survival Logic
+                State.hunger -= 0.01; // Hunger decreases over time
+                if (State.hunger <= 0) {
+                    State.health -= 0.1; // Starvation damage
+                }
+                if (State.health <= 0) {
+                    alert('You died!');
+                    location.reload(); // Restart game
+                }
+
+                // Update UI
+                document.getElementById('health-bar').style.width = State.health + '%';
+                document.getElementById('hunger-bar').style.width = State.hunger + '%';
+
+                Renderer.draw();
+                requestAnimationFrame(() => this.loop());
+            }
+        };
+
+        // ==================== UI MANAGEMENT ====================
+        const UI = {
+            initHotbar() {
+                const el = document.getElementById('hotbar');
+                el.innerHTML = '';
+                for (let i = 0; i < 4; i++) {
+                    const id = State.inventory[i];
+                    const slot = document.createElement('div');
+                    slot.className = i === State.selectedSlot ? 'slot active' : 'slot';
+                    
+                    if (id > 0) {
+                        const img = new Image();
+                        img.src = Assets.textures[id].toDataURL();
+                        slot.appendChild(img);
+                    }
+                    
+                    slot.onclick = () => {
+                        State.selectedSlot = i;
+                        document.querySelectorAll('.slot').forEach(s => s.classList.remove('active'));
+                        slot.classList.add('active');
+                    };
+                    el.appendChild(slot);
+                }
+            },
+
+            initInventory() {
+                const el = document.getElementById('inventory-grid');
+                el.innerHTML = '';
+                State.inventory.forEach((id, index) => {
+                    const slot = document.createElement('div');
+                    slot.className = 'slot';
+                    slot.style.width = '40px';
+                    slot.style.height = '40px';
+                    
+                    if (id > 0) {
+                        const img = new Image();
+                        img.src = Assets.textures[id].toDataURL();
+                        slot.appendChild(img);
+                    }
+                    
+                    el.appendChild(slot);
+                });
+            },
+
+            openInventory() {
+                this.initInventory();
+                document.getElementById('inventory').style.display = 'block';
+            },
+
+            closeInventory() {
+                document.getElementById('inventory').style.display = 'none';
+            },
+
+            handleChatKey(event) {
+                if (event.key === 'Enter') {
+                    const msg = document.getElementById('chat-input').value;
+                    if (msg.trim()) {
+                        Network.send('CHAT', { message: msg });
+                        document.getElementById('chat-input').value = '';
+                    }
+                }
+            },
+
+            addChatMessage(msg) {
+                const el = document.getElementById('chat-messages');
+                const div = document.createElement('div');
+                div.textContent = msg;
+                el.appendChild(div);
+                el.scrollTop = el.scrollHeight;
+            }
+        };
+
+    </script>
+</body>
+</html>
+
+

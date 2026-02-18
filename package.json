@@ -1,0 +1,15 @@
+{
+  "name": "terra-oculta",
+  "version": "2.0.0",
+  "description": "Terra Oculta Definitive Edition - Multiplayer Game",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "ws": "^8.19.0"
+  },
+  "author": "",
+  "license": "ISC"
+}
